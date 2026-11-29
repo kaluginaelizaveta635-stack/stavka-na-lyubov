@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ставка на любовь — реалити для двоих</title>
+<meta name="description" content="Игра для пары в стиле реалити-шоу: шесть эпизодов, испытания на память и счёт, ставки на то, справится ли партнёр, задания на близость и общий банк сердец. На одном экране или по сети.">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0f070d; --card:#1d1018; --card2:#251420;
+    --gold:#e9b95c; --gold-dim:rgba(233,185,92,.28);
+    --rose:#d9557c; --ink:#f5eef3; --muted:#a493a2;
+  }
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(217,85,124,.22), transparent 70%),
+      radial-gradient(700px 500px at 85% 110%, rgba(233,185,92,.14), transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font:16px/1.55 "Segoe UI", Roboto, Arial, sans-serif;
+    display:flex; justify-content:center;
+    padding:24px 16px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%; max-width:620px; display:flex; flex-direction:column; gap:16px}
+  [hidden]{display:none!important}
+
+  .bar{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:34px}
+  .ep-label{font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold)}
+  .net-dot{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--rose); margin-left:10px}
+  .bank{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:6px 14px; border-radius:999px;
+    border:1px solid var(--gold-dim); background:rgba(233,185,92,.08);
+    font-weight:600; font-variant-numeric:tabular-nums;
+  }
+  .bank .heart{color:var(--rose); font-size:18px; line-height:1}
+  .bank.bump{animation:bump .45s ease}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+  .prog{height:3px; border-radius:3px; background:rgba(255,255,255,.09); overflow:hidden}
+  .prog > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--rose),var(--gold)); transition:width .4s ease}
+
+  .card{
+    background:linear-gradient(165deg, var(--card2), var(--card) 60%, #150c12);
+    border:1px solid var(--gold-dim);
+    border-radius:20px;
+    padding:30px 26px;
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
+    position:relative; overflow:hidden;
+  }
+  .card::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(420px 200px at 50% -25%, rgba(217,85,124,.18), transparent 70%);
+  }
+  .label{
+    font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:14px;
+  }
+  h1,h2{font-family:Georgia,"Times New Roman",serif; font-weight:400; margin:0}
+  h1{font-size:clamp(30px,7vw,44px); line-height:1.1; letter-spacing:-.01em}
+  h2{font-size:clamp(21px,4.4vw,27px); line-height:1.3}
+  .sub{color:var(--muted); margin:10px 0 0}
+  .hint{color:var(--muted); font-size:14px; margin:18px 0 0}
+  .hint b{color:var(--ink); font-weight:600}
+  .step{font-size:12px; color:var(--muted); letter-spacing:.08em}
+  .note{font-size:13px; color:var(--muted); margin:10px 0 0}
+  .note.bad{color:var(--rose)}
+
+  .row{display:flex; flex-wrap:wrap; gap:10px; margin-top:20px}
+  button{
+    font:inherit; cursor:pointer; border-radius:12px; padding:13px 20px;
+    border:1px solid transparent; transition:transform .12s ease, background .2s ease, border-color .2s ease;
+  }
+  button:active{transform:translateY(1px)}
+  .primary{
+    background:linear-gradient(180deg,#f0c674,#d99a3f); color:#26150a; font-weight:700;
+    box-shadow:0 10px 24px -12px rgba(233,185,92,.9);
+  }
+  .primary:hover{filter:brightness(1.06)}
+  .ghost{background:rgba(255,255,255,.05); color:var(--ink); border-color:rgba(255,255,255,.16)}
+  .ghost:hover{background:rgba(255,255,255,.1)}
+  .num{min-width:56px; font-weight:700; font-size:17px; background:rgba(217,85,124,.14); color:var(--ink); border-color:rgba(217,85,124,.45)}
+  .num:hover{background:rgba(217,85,124,.26)}
+  button[disabled]{opacity:.35; cursor:not-allowed; box-shadow:none}
+  .skip{
+    margin-top:16px; background:none; border:none; color:var(--muted);
+    font-size:13px; padding:6px 0; text-decoration:underline; text-underline-offset:3px;
+  }
+  .skip:hover{color:var(--ink)}
+
+  .timer{display:flex; align-items:center; gap:14px; margin-top:18px; flex-wrap:wrap}
+  .timer-out{font-variant-numeric:tabular-nums; font-size:22px; color:var(--gold); min-width:74px}
+
+  .rules{list-style:none; margin:22px 0 0; padding:0; display:grid; gap:12px}
+  .rules li{display:flex; gap:12px; color:var(--muted); font-size:14.5px}
+  .rules li span:first-child{color:var(--gold); font-weight:700; font-variant-numeric:tabular-nums}
+
+  .names{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px}
+  .names.one{grid-template-columns:1fr}
+  .names label{display:flex; flex-direction:column; gap:7px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+  input{
+    font:inherit; width:100%; padding:12px 14px; border-radius:12px; color:var(--ink);
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14);
+  }
+  input:focus{outline:none; border-color:var(--gold); background:rgba(255,255,255,.08)}
+  input::placeholder{color:#7d6d7b}
+
+  .netbox{margin-top:26px; padding-top:22px; border-top:1px solid rgba(255,255,255,.08)}
+  .netbox .label{margin-bottom:6px}
+  .netbox input{text-transform:uppercase; letter-spacing:.12em; font-weight:600}
+
+  .gen{margin-top:20px}
+  .grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:330px}
+  .grid span{
+    display:flex; align-items:center; justify-content:center; height:54px;
+    border-radius:10px; background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.12); font-size:22px; font-variant-numeric:tabular-nums;
+  }
+  .grid span.on{background:linear-gradient(180deg,#f0c674,#d99a3f); border-color:#e9b95c}
+  .words{display:flex; flex-wrap:wrap; gap:10px; font-size:18px}
+  .words span{padding:8px 14px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12)}
+  .symbols{display:flex; gap:10px; font-size:24px; flex-wrap:wrap}
+  .symbols span{
+    width:50px; height:50px; display:flex; align-items:center; justify-content:center;
+    border-radius:12px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+  }
+  .sums{display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:20px; font-variant-numeric:tabular-nums}
+  .sums span{padding:11px 12px; border-radius:10px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12)}
+  .rhythm{font-size:26px; letter-spacing:.22em; color:var(--gold)}
+  .answer{
+    margin-top:14px; padding:12px 14px; border-radius:12px; font-size:15px;
+    background:rgba(233,185,92,.1); border:1px solid rgba(233,185,92,.35);
+  }
+
+  .score{font-family:Georgia,"Times New Roman",serif; font-size:64px; line-height:1; color:var(--gold); margin:18px 0 6px; font-variant-numeric:tabular-nums}
+  .score small{font-size:24px; color:var(--rose); margin-left:6px}
+  .rank{font-size:20px; font-weight:600; margin:0 0 10px}
+  .final-note{color:var(--muted); font-size:14.5px}
+  .foot{text-align:center; font-size:12px; color:#6f6170; letter-spacing:.06em}
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%);
+    max-width:min(92vw,520px); padding:12px 18px; border-radius:12px;
+    background:rgba(37,20,32,.97); border:1px solid var(--gold-dim);
+    color:var(--ink); font-size:14px; box-shadow:0 18px 40px -20px #000; z-index:9;
+  }
+  @media(max-width:420px){
+    .card{padding:24px 18px; border-radius:16px}
+    .names{grid-template-columns:1fr}
+    .sums{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar" id="bar" hidden>
+    <div class="ep-label"><span id="epLabel"></span><span class="net-dot" id="netDot" hidden>по сети</span></div>
+    <div class="bank" id="bankBox"><span class="heart">&#9829;</span><span id="bankVal">3</span></div>
+  </div>
+  <div class="prog" id="prog" hidden><i id="progBar"></i></div>
+  <main class="card" id="stage"></main>
+  <div class="foot">Один вечер · шесть эпизодов · без интернета</div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var EPISODES = [
+    { n:1, title:"Кастинг", sub:"Знакомство заново", cards:[
+      { t:"bet", q:"Какой момент нашего самого первого свидания партнёр вспоминает первым?" },
+      { t:"test", kind:"figure" },
+      { t:"discover", q:"Что ты подумал(а) обо мне в первые десять минут знакомства? Честно." },
+      { t:"challenge", q:"Обнимитесь так, чтобы совпало дыхание. Молча, без слов и без телефонов.", sec:60 }
+    ]},
+    { n:2, title:"Разведка", sub:"То, что не спрашивали", cards:[
+      { t:"test", kind:"digits" },
+      { t:"discover", q:"О чём ты мечтал(а) в пятнадцать лет? Сбылось, нет или сбылось иначе?" },
+      { t:"discover", q:"Какая мелочь за последний месяц тебя по-настоящему порадовала?" },
+      { t:"task", q:"Назовите три вещи, которые партнёр делает, а вы ему об этом никогда не говорили." }
+    ]},
+    { n:3, title:"Ставки сделаны", sub:"Проверяем догадки", cards:[
+      { t:"bet", q:"Что партнёр выберет прямо сейчас: горы или море? И главное — почему." },
+      { t:"bet", q:"Какая моя привычка раздражает партнёра сильнее всего?" },
+      { t:"test", kind:"sums" },
+      { t:"challenge", q:"Минута взгляда в глаза без слов. Кто засмеётся первым — тот говорит комплимент.", sec:60 }
+    ]},
+    { n:4, title:"Неудобные сцены", sub:"Разговор, который откладывали", cards:[
+      { t:"discover", q:"О чём ты хочешь меня попросить, но не просишь?" },
+      { t:"discover", q:"За что ты на меня обижался(лась), но так и не сказал(а)?" },
+      { t:"task", q:"Скажи спасибо за конкретную мелочь этой недели. Без общих слов вроде «за всё»." },
+      { t:"challenge", q:"Телефоны экраном вниз. Пять минут только друг на друга. Запустите таймер и забудьте о нём.", sec:300 }
+    ]},
+    { n:5, title:"Память и руки", sub:"Испытания на двоих", cards:[
+      { t:"test", kind:"words" },
+      { t:"test", kind:"order" },
+      { t:"test", kind:"rhythm" },
+      { t:"task", q:"Обменяйтесь: каждый называет три детали о партнёре, которые запомнил за эту игру." }
+    ]},
+    { n:6, title:"Финал", sub:"Ставка на нас", cards:[
+      { t:"bet", q:"Каким партнёр видит нас через десять лет?" },
+      { t:"test", kind:"backcount" },
+      { t:"discover", q:"Что бы ты хотел(а), чтобы мы делали чаще?" },
+      { t:"challenge", q:"Признание в трёх предложениях. Без шуток, глядя в глаза.", sec:0 }
+    ]}
+  ];
+
+  var LABELS = { bet:"Ставка", discover:"Разведка", task:"Задание", challenge:"Вызов", test:"Испытание" };
+  var REWARD = { discover:1, task:2, challenge:2 };
+
+  var WORDS = ["лампа","мост","шарф","мёд","окно","камень","лодка","перо","сосна","клён",
+               "сахар","нитка","горка","песок","замок","ветер","чашка","дорога","кувшин","плед"];
+  var SHAPES = ["▲","●","■","◆","★","✚","▼","◐"];
+
+  var flat = [];
+  EPISODES.forEach(function(ep){
+    ep.cards.forEach(function(card, i){
+      flat.push({ card:card, ep:ep, pos:i+1, total:ep.cards.length });
+    });
+  });
+
+  var stage = document.getElementById("stage");
+  var bar = document.getElementById("bar");
+  var prog = document.getElementById("prog");
+  var progBar = document.getElementById("progBar");
+  var epLabel = document.getElementById("epLabel");
+  var netDot = document.getElementById("netDot");
+  var bankBox = document.getElementById("bankBox");
+  var bankVal = document.getElementById("bankVal");
+  var toastEl = document.getElementById("toast");
+
+  var state = freshState("Она", "Он", false);
+  var net = { on:false, room:"", v:0, pollId:null };
+  var timerId = null;
+  var toastTimer = null;
+
+  function freshState(n1, n2, started){
+    return {
+      i:0, bank:3, bet:null, pred:null, betCount:0,
+      names:[n1, n2], started:!!started,
+      seed:Math.floor(Math.random() * 900000) + 100000
+    };
+  }
+
+  function fmt(sec){
+    var m = Math.floor(sec/60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function toast(text, bad){
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    toastEl.style.borderColor = bad ? "rgba(217,85,124,.6)" : "rgba(233,185,92,.5)";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.hidden = true; }, 4200);
+  }
+
+  function paintBank(bump){
+    bankVal.textContent = state.bank;
+    if(bump){
+      bankBox.classList.remove("bump");
+      void bankBox.offsetWidth;
+      bankBox.classList.add("bump");
+    }
+  }
+
+  function guesser(){ return state.names[state.betCount % 2]; }
+  function answerer(){ return state.names[(state.betCount + 1) % 2]; }
+  function maxBet(){ return Math.min(3, Math.max(1, state.bank)); }
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(rnd, n){ return Math.floor(rnd() * n); }
+
+  function gridHtml(values, filled){
+    var html = '<div class="grid">';
+    for(var k = 0; k < 16; k++){
+      var on = !!filled && filled.indexOf(k) >= 0;
+      html += '<span class="' + (on ? "on" : "") + '">' + (on ? "" : (values[k] || "")) + '</span>';
+    }
+    return html + '</div>';
+  }
+
+  function buildTest(idx, seed){
+    var card = flat[idx].card;
+    var rnd = mulberry32((seed + idx * 7919) | 0);
+
+    if(card.kind === "figure"){
+      var cells = [];
+      while(cells.length < 7){
+        var pos = pick(rnd, 16);
+        if(cells.indexOf(pos) < 0) cells.push(pos);
+      }
+      return {
+        ask:"Запомните рисунок. Дальше — отвернитесь и нарисуйте его на бумаге.",
+        memorize:true, peek:12, content:gridHtml([], cells)
+      };
+    }
+
+    if(card.kind === "words"){
+      var pool = WORDS.slice(), chosen = [];
+      for(var w = 0; w < 6; w++) chosen.push(pool.splice(pick(rnd, pool.length), 1)[0]);
+      return {
+        ask:"Запомните шесть слов. Потом назовите их по памяти — порядок не важен.",
+        memorize:true, peek:15,
+        content:'<div class="words">' + chosen.map(function(x){ return '<span>' + x + '</span>'; }).join("") + '</div>',
+        answer:"Были: " + chosen.join(", ") + "."
+      };
+    }
+
+    if(card.kind === "order"){
+      var shapes = SHAPES.slice(), seq = [];
+      for(var s = 0; s < 5; s++) seq.push(shapes.splice(pick(rnd, shapes.length), 1)[0]);
+      return {
+        ask:"Запомните порядок символов. Потом повторите его вслух.",
+        memorize:true, peek:12,
+        content:'<div class="symbols">' + seq.map(function(x){ return '<span>' + x + '</span>'; }).join("") + '</div>',
+        answer:"Порядок: " + seq.join(" ")
+      };
+    }
+
+    if(card.kind === "digits"){
+      var target = 2 + pick(rnd, 7), digits = [], count = 0;
+      for(var d = 0; d < 16; d++){
+        var val = 1 + pick(rnd, 9);
+        if(val === target) count++;
+        digits.push(val);
+      }
+      return {
+        ask:"Посчитайте, сколько раз в таблице встречается цифра " + target + ". Ответ пишите на бумаге, не вслух.",
+        sec:40, content:gridHtml(digits), answer:"Цифра " + target + " встречается " + count + " раз."
+      };
+    }
+
+    if(card.kind === "sums"){
+      var items = [], answers = [];
+      for(var q = 0; q < 5; q++){
+        var a = 12 + pick(rnd, 70), b = 11 + pick(rnd, 60), plus = rnd() > 0.4;
+        if(!plus && b > a){ var tmp = a; a = b; b = tmp; }
+        items.push(a + (plus ? " + " : " &minus; ") + b);
+        answers.push(plus ? a + b : a - b);
+      }
+      return {
+        ask:"Решите пять примеров на бумаге. Калькулятор и подсказки не считаются.",
+        sec:60,
+        content:'<div class="sums">' + items.map(function(x){ return '<span>' + x + '</span>'; }).join("") + '</div>',
+        answer:"Ответы: " + answers.join(", ") + "."
+      };
+    }
+
+    if(card.kind === "rhythm"){
+      var beats = [], marks = [];
+      for(var r = 0; r < 7; r++){
+        var long = rnd() > 0.5;
+        beats.push(long ? "&middot;&middot;" : "&middot;");
+        marks.push(long ? "двойной" : "один");
+      }
+      return {
+        ask:"Повторите ритм хлопками: один хлопок — короткий, двойной — длинный.",
+        content:'<div class="rhythm">' + beats.join(" ") + '</div>',
+        answer:"Ритм: " + marks.join(", ") + "."
+      };
+    }
+
+    return {
+      ask:"Обратный счёт: от 100 отнимайте по 7 и называйте ответы вслух. Сбились — начинайте заново.",
+      sec:45, content:""
+    };
+  }
+
+  function api(path, body){
+    var opt = body
+      ? { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) }
+      : { method:"GET" };
+    return fetch(path, opt).then(function(r){ return r.json(); });
+  }
+
+  function commit(){
+    if(!net.on){ render(); return; }
+    api("/api/state", { room:net.room, baseVersion:net.v, state:state })
+      .then(function(r){
+        if(r.ok){
+          net.v = r.v;
+          render();
+        } else if(r.state){
+          net.v = r.v;
+          state = r.state;
+          render();
+          toast("Партнёр успел нажать раньше — карта обновилась.", true);
+        } else {
+          render();
+          toast("Сервер не принял ход: " + (r.error || "ошибка"), true);
+        }
+      })
+      .catch(function(){
+        render();
+        toast("Нет связи с сервером. Проверьте, что он запущен.", true);
+      });
+  }
+
+  function startPolling(){
+    stopPolling();
+    if(!net.on) return;
+    netDot.hidden = false;
+    net.pollId = setInterval(function(){
+      api("/api/state?room=" + encodeURIComponent(net.room) + "&since=" + net.v)
+        .then(function(r){
+          if(r.ok && r.state && r.v > net.v){
+            net.v = r.v;
+            state = r.state;
+            render();
+          }
+        })
+        .catch(function(){});
+    }, 1200);
+  }
+
+  function stopPolling(){
+    if(net.pollId) clearInterval(net.pollId);
+    net.pollId = null;
+  }
+
+  function startScreen(){
+    netDot.hidden = true;
+    var file = location.protocol === "file:";
+    stage.innerHTML =
+      '<div class="label">Реалити-шоу для двоих</div>' +
+      '<h1>Ставка на любовь</h1>' +
+      '<p class="sub">Шесть эпизодов на один вечер: испытания на память и счёт, ставки на то, справится ли партнёр, и разговоры, которые обычно откладывают.</p>' +
+      '<ul class="rules">' +
+        '<li><span>01</span><span>Отвечаем честно. Игра работает только на правде, даже если правда неудобная.</span></li>' +
+        '<li><span>02</span><span>Ставка — от одного до трёх сердец. Угадал — банк вырос, не угадал — уменьшился.</span></li>' +
+        '<li><span>03</span><span>Банк общий: вы не соперники, а одна команда в этом сезоне. Нужна бумага и ручка.</span></li>' +
+      '</ul>' +
+      '<div class="names">' +
+        '<label>Ваше имя<input id="n1" placeholder="Например, Аня" maxlength="18" autocomplete="off"></label>' +
+        '<label>Имя партнёра<input id="n2" placeholder="Например, Дима" maxlength="18" autocomplete="off"></label>' +
+      '</div>' +
+      '<div class="row"><button class="primary" data-act="solo">Играть на одном экране</button></div>' +
+      '<div class="netbox">' +
+        '<div class="label">По сети · у каждого свой телефон</div>' +
+        '<p class="note" id="netMsg">' + (file
+          ? "Страница открыта с диска. Для игры по сети откройте адрес, который печатает server.js, — например http://192.168.0.10:8123/"
+          : "Комната живёт, пока открыт server.js. Оба устройства — в одной Wi-Fi сети.") + '</p>' +
+        '<div class="names one"><label>Код комнаты<input id="room" placeholder="LOVE" maxlength="10" autocomplete="off"></label></div>' +
+        '<div class="row">' +
+          '<button class="ghost" data-act="create">Создать комнату</button>' +
+          '<button class="ghost" data-act="join">Войти по коду</button>' +
+        '</div>' +
+      '</div>';
+    var code = roomFromUrl();
+    var input = document.getElementById("room");
+    if(code && input) input.value = code;
+  }
+
+  function roomFromUrl(){
+    var m = /[?&]room=([A-Za-z0-9]{3,10})/.exec(location.search);
+    return m ? m[1].toUpperCase() : "";
+  }
+
+  function nameAt(id, fallback){
+    var el = document.getElementById(id);
+    var val = el ? el.value.trim() : "";
+    return val || fallback;
+  }
+
+  function normRoom(){
+    var el = document.getElementById("room");
+    var val = el ? el.value.trim().toUpperCase() : "";
+    return /^[A-Z0-9]{3,10}$/.test(val) ? val : "";
+  }
+
+  function say(text, bad){
+    var el = document.getElementById("netMsg");
+    if(!el) return;
+    el.textContent = text;
+    el.className = bad ? "note bad" : "note";
+  }
+
+  function netFail(){
+    net.on = false;
+    say("Сервер не отвечает. Запустите server.js и откройте игру по адресу из его окна.", true);
+  }
+
+  function beginSolo(){
+    net.on = false;
+    stopPolling();
+    state = freshState(nameAt("n1", "Она"), nameAt("n2", "Он"), true);
+    render();
+  }
+
+  function beginCreate(){
+    var room = normRoom();
+    if(!room){ say("Код комнаты: от 3 до 10 латинских букв или цифр. Например LOVE.", true); return; }
+    var st = freshState(nameAt("n1", "Она"), nameAt("n2", "Он"), true);
+    say("Создаю комнату…");
+    api("/api/create", { room:room, state:st })
+      .then(function(r){
+        if(!r.ok){
+          net.on = false;
+          say(r.error === "busy"
+            ? "Комната " + room + " уже занята — придумайте другой код."
+            : "Не получилось создать комнату: " + (r.error || "ошибка"), true);
+          return;
+        }
+        net.on = true;
+        net.room = room;
+        net.v = r.v;
+        state = st;
+        history.replaceState(null, "", "?room=" + room);
+        render();
+        startPolling();
+        toast("Комната " + room + " создана. Партнёр вводит этот код у себя.");
+      })
+      .catch(netFail);
+  }
+
+  function beginJoin(){
+    var room = normRoom();
+    if(!room){ say("Введите код комнаты, который показал партнёр.", true); return; }
+    say("Ищу комнату…");
+    api("/api/state?room=" + encodeURIComponent(room) + "&since=-1")
+      .then(function(r){
+        if(!r.ok || !r.state){
+          net.on = false;
+          say("Комната " + room + " не найдена. Проверьте код и что сервер запущен.", true);
+          return;
+        }
+        net.on = true;
+        net.room = room;
+        net.v = r.v;
+        state = r.state;
+        history.replaceState(null, "", "?room=" + room);
+        render();
+        startPolling();
+        toast("Вы в комнате " + room + ". Можно играть.");
+      })
+      .catch(netFail);
+  }
+
+  function award(pts){
+    state.bank = Math.max(0, state.bank + pts);
+    paintBank(true);
+    next();
+  }
+
+  function next(){
+    state.i++;
+    state.bet = null;
+    state.pred = null;
+    commit();
+  }
+
+  function testCardHtml(item){
+    var g = buildTest(state.i, state.seed);
+    var executor = state.names[state.i % 2];
+    var html = '<p class="hint">Исполняет <b>' + executor + '</b>, второй наблюдает и ставит.</p>';
+
+    html += '<div class="gen" id="gen"' + (g.memorize ? ' hidden' : '') + '>' + g.content + '</div>';
+
+    if(g.memorize){
+      html += '<div class="timer">' +
+                '<button class="ghost" data-act="peek" data-n="' + g.peek + '">Показать на ' + g.peek + ' с</button>' +
+                '<span class="timer-out" id="timerOut">&mdash;</span>' +
+              '</div>';
+    } else if(g.sec){
+      html += '<div class="timer">' +
+                '<button class="ghost" data-act="timer" data-n="' + g.sec + '">Таймер ' + fmt(g.sec) + '</button>' +
+                '<span class="timer-out" id="timerOut">&mdash;</span>' +
+              '</div>';
+    }
+
+    if(state.pred === null){
+      html += '<p class="hint">Ставка: справится <b>' + executor + '</b> или нет?</p>' +
+              '<div class="row">' +
+                '<button class="ghost" data-act="pred" data-v="1">Справится</button>' +
+                '<button class="ghost" data-act="pred" data-v="0">Не справится</button>' +
+              '</div>';
+    } else if(state.bet === null){
+      html += '<p class="hint">Ставка «' + (state.pred ? "справится" : "не справится") +
+              '». Сколько сердец кладём?</p><div class="row">';
+      for(var b = 1; b <= 3; b++){
+        html += '<button class="num" data-act="bet" data-n="' + b + '"' +
+                (b > maxBet() ? ' disabled' : '') + '>' + b + ' &#9829;</button>';
+      }
+      html += '</div>';
+    } else {
+      html += '<p class="hint">Ставка ' + state.bet + ' &#9829; на «' + (state.pred ? "справится" : "не справится") +
+              '». Проверяем по-честному.</p>' +
+              '<div class="row">' +
+                '<button class="primary" data-act="outcome" data-v="1">Справился &nbsp;' + (state.pred ? "+" : "&minus;") + state.bet + ' &#9829;</button>' +
+                '<button class="ghost" data-act="outcome" data-v="0">Не справился &nbsp;' + (state.pred ? "&minus;" : "+") + state.bet + ' &#9829;</button>' +
+              '</div>';
+    }
+
+    if(g.answer){
+      html += '<div class="row"><button class="skip" data-act="answer" style="margin:12px 0 0">Показать ответ</button></div>' +
+              '<div class="answer" id="answer" hidden>' + g.answer + '</div>';
+    }
+    return { html:html, ask:g.ask };
+  }
+
+  function render(){
+    clearInterval(timerId);
+    timerId = null;
+
+    if(!state.started){ startScreen(); return; }
+
+    bar.hidden = false;
+    prog.hidden = false;
+    netDot.hidden = !net.on;
+    paintBank(false);
+
+    if(state.i >= flat.length){ finish(); return; }
+
+    var item = flat[state.i], c = item.card, type = c.t;
+    epLabel.textContent = "Эпизод " + item.ep.n + " · " + item.ep.title;
+
+    var body, title = c.q;
+
+    if(type === "test"){
+      var built = testCardHtml(item);
+      title = built.ask;
+      body = built.html;
+    } else if(type === "bet"){
+      var g = guesser(), a = answerer();
+      if(state.bet === null){
+        body = '<p class="hint">Отвечает <b>' + a + '</b>. Ставит <b>' + g + '</b>: сколько сердец, что угадает ответ?</p><div class="row">';
+        for(var n = 1; n <= 3; n++){
+          body += '<button class="num" data-act="bet" data-n="' + n + '"' +
+                  (n > maxBet() ? ' disabled' : '') + '>' + n + ' &#9829;</button>';
+        }
+        body += '</div>';
+      } else {
+        body = '<p class="hint">Сначала <b>' + g + '</b> говорит свой вариант вслух. Потом <b>' + a +
+               '</b> отвечает честно. Дальше — по-честному, без торговли.</p>' +
+               '<div class="row">' +
+                 '<button class="primary" data-act="match">Совпало &nbsp;+' + state.bet + ' &#9829;</button>' +
+                 '<button class="ghost" data-act="miss">Мимо &nbsp;&minus;' + state.bet + ' &#9829;</button>' +
+               '</div>';
+      }
+    } else if(type === "discover"){
+      body = '<p class="hint">Отвечаете оба, по очереди, не перебивая. Первым — тот, кто открыл эту карту.</p>' +
+             '<div class="row"><button class="primary" data-act="award" data-n="1">Ответили &nbsp;+' + REWARD.discover + ' &#9829;</button></div>';
+    } else if(type === "task"){
+      body = '<p class="hint">Награда идёт в общий банк — выполняете вместе, спорить не о чем.</p>' +
+             '<div class="row"><button class="primary" data-act="award" data-n="2">Сделали &nbsp;+' + REWARD.task + ' &#9829;</button></div>';
+    } else {
+      body = '<p class="hint">' + (c.sec ? "Запустите таймер и не смотрите на него." : "Без таймера и без зрителей.") + '</p>';
+      if(c.sec){
+        body += '<div class="timer">' +
+                  '<button class="ghost" data-act="timer" data-n="' + c.sec + '">Таймер ' + fmt(c.sec) + '</button>' +
+                  '<span class="timer-out" id="timerOut">&mdash;</span>' +
+                '</div>';
+      }
+      body += '<div class="row"><button class="primary" data-act="award" data-n="2">Выполнили &nbsp;+' + REWARD.challenge + ' &#9829;</button></div>';
+    }
+
+    stage.innerHTML =
+      '<div class="label">' + LABELS[type] + '</div>' +
+      '<div class="step">' + item.ep.sub + " · карта " + item.pos + " из " + item.total + '</div>' +
+      '<h2 style="margin-top:12px">' + title + '</h2>' +
+      body +
+      '<button class="skip" data-act="skip">Пропустить карту</button>';
+
+    progBar.style.width = (state.i / flat.length * 100) + "%";
+  }
+
+  function startTimer(sec, autoHide){
+    clearInterval(timerId);
+    var out = document.getElementById("timerOut");
+    var box = document.getElementById("gen");
+    if(autoHide && box) box.hidden = false;
+    if(!out && !autoHide) return;
+    var left = sec;
+    if(out) out.textContent = fmt(left);
+    timerId = setInterval(function(){
+      left--;
+      if(left <= 0){
+        clearInterval(timerId);
+        timerId = null;
+        if(box && autoHide) box.hidden = true;
+        if(out) out.textContent = "время";
+        return;
+      }
+      if(out) out.textContent = fmt(left);
+    }, 1000);
+  }
+
+  function finish(){
+    bar.hidden = true;
+    prog.hidden = true;
+    clearInterval(timerId);
+    stopPolling();
+    netDot.hidden = true;
+
+    var total = state.bank, rank, note;
+    if(total >= 36){ rank = "Золотая пара сезона"; note = "Испытания и ставки сыграли все. Такое шоу обычно продлевают на второй сезон — и вы, кажется, тоже."; }
+    else if(total >= 24){ rank = "Ставка сыграла"; note = "Вы угадываете друг друга чаще, чем нет. Осталось несколько сюрпризов — это лучшее, что может быть."; }
+    else if(total >= 12){ rank = "Будет второй сезон"; note = "Часть ответов не совпала. Это не провал, а карта: теперь вы знаете, о чём говорить дальше."; }
+    else { rank = "Пилотный выпуск"; note = "Догадок мало, зато вопросов теперь много. Хороший повод повторить вечер через неделю."; }
+
+    stage.innerHTML =
+      '<div class="label">Сезон закрыт</div>' +
+      '<h1>' + rank + '</h1>' +
+      '<div class="score">' + total + '<small>&#9829;</small></div>' +
+      '<p class="rank">Общий банк команды</p>' +
+      '<p class="final-note">' + note + '</p>' +
+      '<p class="hint">Двадцать четыре карты позади. Дальше уже не игра: ' +
+        'одно обещание из финала стоит выполнить до следующего воскресенья.</p>' +
+      '<div class="row"><button class="primary" data-act="again">Сыграть ещё сезон</button></div>';
+  }
+
+  stage.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn || btn.disabled) return;
+    var act = btn.dataset.act;
+
+    if(act === "solo") beginSolo();
+    else if(act === "create") beginCreate();
+    else if(act === "join") beginJoin();
+    else if(act === "pred"){
+      state.pred = btn.dataset.v === "1";
+      commit();
+    }
+    else if(act === "bet"){
+      var n = parseInt(btn.dataset.n, 10);
+      if(n > maxBet()) return;
+      state.bet = n;
+      if(state.pred === null) state.betCount++;
+      commit();
+    }
+    else if(act === "match"){
+      state.bank += state.bet;
+      paintBank(true);
+      next();
+    }
+    else if(act === "miss"){
+      state.bank = Math.max(0, state.bank - state.bet);
+      paintBank(true);
+      next();
+    }
+    else if(act === "outcome"){
+      var ok = btn.dataset.v === "1";
+      var win = state.pred === ok;
+      state.bank = Math.max(0, state.bank + (win ? state.bet : -state.bet));
+      paintBank(true);
+      next();
+    }
+    else if(act === "award") award(parseInt(btn.dataset.n, 10));
+    else if(act === "timer") startTimer(parseInt(btn.dataset.n, 10), false);
+    else if(act === "peek") startTimer(parseInt(btn.dataset.n, 10), true);
+    else if(act === "answer"){
+      var ans = document.getElementById("answer");
+      if(ans) ans.hidden = !ans.hidden;
+    }
+    else if(act === "skip") next();
+    else if(act === "again"){
+      stopPolling();
+      state = freshState("Она", "Он", false);
+      net = { on:false, room:"", v:0, pollId:null };
+      render();
+      if(history.replaceState) history.replaceState(null, "", location.pathname);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
